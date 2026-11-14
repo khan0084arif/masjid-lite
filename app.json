@@ -3,7 +3,6 @@
     "name": "Masjid Manager Lite",
     "slug": "masjid-manager-lite",
     "version": "1.0.0",
-    "scheme": "masjidmanagerlite",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
