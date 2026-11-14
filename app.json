@@ -1,15 +1,15 @@
 {
   "expo": {
-    "name": "Masjid Manager Lite",
+    "name": "Masjid Manager",
     "slug": "masjid-manager-lite",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/icon.png",
+    "icon": "./assets/masjid-logo.jpeg",
     "userInterfaceStyle": "light",
     "backgroundColor": "#FFFFFF",
     "primaryColor": "#1B5E3B",
     "splash": {
-      "image": "./assets/splash.png",
+      "image": "./assets/masjid-logo.jpeg",
       "resizeMode": "contain",
       "backgroundColor": "#FFFFFF"
     },
@@ -23,7 +23,7 @@
       "backgroundColor": "#FFFFFF",
       "adaptiveIcon": {
         "backgroundColor": "#1B5E3B",
-        "foregroundImage": "./assets/splash-icon.png"
+        "foregroundImage": "./assets/masjid-logo.jpeg"
       },
       "androidStatusBar": {
         "backgroundColor": "#FFFFFF",
@@ -34,10 +34,7 @@
         "backgroundColor": "#FFFFFF",
         "barStyle": "dark-content"
       },
-      "permissions": [
-        "INTERNET",
-        "ACCESS_NETWORK_STATE"
-      ],
+      "permissions": ["INTERNET", "ACCESS_NETWORK_STATE"],
       "predictiveBackGestureEnabled": false
     },
     "web": {
@@ -48,12 +45,12 @@
         "expo-splash-screen",
         {
           "backgroundColor": "#FFFFFF",
-          "image": "./assets/new-logo.png",
-          "imageWidth": 160,
+          "image": "./assets/masjid-logo.jpeg",
+          "imageWidth": 250,
           "resizeMode": "contain",
           "dark": {
             "backgroundColor": "#FFFFFF",
-            "image": "./assets/new-logo.png"
+            "image": "./assets/masjid-logo.jpeg"
           }
         }
       ]

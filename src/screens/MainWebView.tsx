@@ -159,7 +159,10 @@ export const MainWebView: React.FC<MainWebViewProps> = ({ onThemeChange }) => {
   const handleMessage = (event: any) => {
     try {
       const payload = JSON.parse(event.nativeEvent?.data);
-      if (payload?.type === "THEME_CHANGE" && typeof payload.isDark === "boolean") {
+      if (
+        payload?.type === "THEME_CHANGE" &&
+        typeof payload.isDark === "boolean"
+      ) {
         onThemeChange?.(payload.isDark);
       }
     } catch {
@@ -245,7 +248,7 @@ export const MainWebView: React.FC<MainWebViewProps> = ({ onThemeChange }) => {
           pointerEvents="none"
         >
           <Image
-            source={require("../../assets/new-logo.png")}
+            source={require("../../assets/masjid-logo.jpeg")}
             style={styles.splashLogo}
             resizeMode="contain"
           />
@@ -272,7 +275,7 @@ const styles = StyleSheet.create({
     zIndex: 9999,
   },
   splashLogo: {
-    width: 140,
-    height: 140,
+    width: 250,
+    height: 250,
   },
 });
