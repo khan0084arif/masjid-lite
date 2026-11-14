@@ -199,7 +199,7 @@ export const MainWebView: React.FC<MainWebViewProps> = ({ onThemeChange }) => {
         mixedContentMode="compatibility"
         // UX & Pull-to-refresh
         pullToRefreshEnabled={true}
-        overScrollMode="never"
+        bounces={true}
         scalesPageToFit={true}
         // Event callbacks
         onNavigationStateChange={handleNavigationStateChange}

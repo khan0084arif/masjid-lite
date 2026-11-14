@@ -5,6 +5,8 @@ import {
   StyleSheet,
   TouchableOpacity,
   ActivityIndicator,
+  ScrollView,
+  RefreshControl,
 } from 'react-native';
 import Svg, {
   Circle,
@@ -94,7 +96,17 @@ export const OfflineView: React.FC<OfflineViewProps> = ({
   isRetrying = false,
 }) => {
   return (
-    <View style={styles.container}>
+    <ScrollView
+      contentContainerStyle={styles.container}
+      refreshControl={
+        <RefreshControl
+          refreshing={isRetrying}
+          onRefresh={onRetry}
+          colors={[THEME.colors.primary]}
+          tintColor={THEME.colors.primary}
+        />
+      }
+    >
       <View style={styles.card}>
         <View style={styles.statusPill}>
           <View style={styles.statusDot} />
@@ -150,13 +162,13 @@ export const OfflineView: React.FC<OfflineViewProps> = ({
           )}
         </TouchableOpacity>
       </View>
-    </View>
+    </ScrollView>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
+    flexGrow: 1,
     backgroundColor: THEME.colors.background,
     justifyContent: 'center',
     alignItems: 'center',
