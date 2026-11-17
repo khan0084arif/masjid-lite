@@ -1,10 +1,10 @@
 {
   "expo": {
     "name": "Masjid Manager",
-    "slug": "masjid-manager-lite",
+    "slug": "masjid-manager",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/masjid-logo.jpeg",
+    "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "backgroundColor": "#FFFFFF",
     "primaryColor": "#1B5E3B",
@@ -15,15 +15,15 @@
     },
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "org.masjidmanager.lite"
+      "bundleIdentifier": "org.masjidmanager.app"
     },
     "android": {
-      "package": "org.masjidmanager.lite",
+      "package": "org.masjidmanager.app",
       "versionCode": 1,
       "backgroundColor": "#FFFFFF",
       "adaptiveIcon": {
-        "backgroundColor": "#1B5E3B",
-        "foregroundImage": "./assets/masjid-logo.jpeg"
+        "backgroundColor": "#FFFFFF",
+        "foregroundImage": "./assets/adaptive-icon.png"
       },
       "androidStatusBar": {
         "backgroundColor": "#FFFFFF",

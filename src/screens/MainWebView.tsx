@@ -183,8 +183,7 @@ export const MainWebView: React.FC<MainWebViewProps> = ({ onThemeChange }) => {
         source={{ uri: APP_CONFIG.defaultUrl }}
         style={styles.webView}
         // User agent & identity
-        userAgent={APP_CONFIG.userAgent}
-        applicationNameForUserAgent="MasjidManagerLite/1.0.0"
+        applicationNameForUserAgent="MasjidManager/1.0.0"
         // Storage & Session Persistence
         domStorageEnabled={true}
         javaScriptEnabled={true}
@@ -193,10 +192,10 @@ export const MainWebView: React.FC<MainWebViewProps> = ({ onThemeChange }) => {
         cacheEnabled={true}
         cacheMode="LOAD_DEFAULT"
         // Security & file access
-        allowFileAccess={true}
-        allowFileAccessFromFileURLs={true}
-        allowUniversalAccessFromFileURLs={true}
-        mixedContentMode="compatibility"
+        allowFileAccess={false}
+        allowFileAccessFromFileURLs={false}
+        allowUniversalAccessFromFileURLs={false}
+        mixedContentMode="never"
         // UX & Pull-to-refresh
         pullToRefreshEnabled={true}
         bounces={true}
