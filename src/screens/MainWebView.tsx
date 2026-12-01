@@ -15,6 +15,7 @@ import { THEME } from "../constants/theme";
 import { APP_CONFIG } from "../config/appConfig";
 import { ProgressBar } from "../components/ProgressBar";
 import { OfflineView } from "../components/OfflineView";
+import { saveBase64FileToDevice } from "../utils/nativeDownloader";
 
 // React 19 JSX compatibility cast for third-party native components
 const SafeWebView = WebView as unknown as React.ComponentType<any>;
@@ -23,8 +24,14 @@ interface MainWebViewProps {
   onThemeChange?: (isDark: boolean) => void;
 }
 
+const INJECTED_BEFORE_LOAD_SCRIPT = `
+window.__MM_NATIVE_DOWNLOAD__ = true;
+true;
+`;
+
 const INJECTED_THEME_AND_LAYOUT_SCRIPT = `
 (function() {
+  window.__MM_NATIVE_DOWNLOAD__ = true;
   function checkAndNotifyTheme() {
     var isDark = document.documentElement.classList.contains('dark') ||
                  document.body.classList.contains('dark') ||
@@ -155,8 +162,8 @@ export const MainWebView: React.FC<MainWebViewProps> = ({ onThemeChange }) => {
     setIsLoading(navState.loading);
   };
 
-  // 5. Handle messages from webview (e.g. theme sync)
-  const handleMessage = (event: any) => {
+  // 5. Handle messages from webview (e.g. theme sync & native file downloads)
+  const handleMessage = async (event: any) => {
     try {
       const payload = JSON.parse(event.nativeEvent?.data);
       if (
@@ -164,6 +171,21 @@ export const MainWebView: React.FC<MainWebViewProps> = ({ onThemeChange }) => {
         typeof payload.isDark === "boolean"
       ) {
         onThemeChange?.(payload.isDark);
+        return;
+      }
+
+      if (payload?.type === "DOWNLOAD_FILE") {
+        const result = await saveBase64FileToDevice(payload);
+        if (webViewRef.current) {
+          webViewRef.current.injectJavaScript(`
+            (function() {
+              try {
+                window.dispatchEvent(new CustomEvent('mm-native-download-result', { detail: ${JSON.stringify(result)} }));
+              } catch (e) {}
+            })();
+            true;
+          `);
+        }
       }
     } catch {
       // Ignore non-JSON messages
@@ -236,6 +258,7 @@ export const MainWebView: React.FC<MainWebViewProps> = ({ onThemeChange }) => {
         }}
         onShouldStartLoadWithRequest={handleShouldStartLoad}
         setSupportMultipleWindows={false}
+        injectedJavaScriptBeforeContentLoaded={INJECTED_BEFORE_LOAD_SCRIPT}
         injectedJavaScript={INJECTED_THEME_AND_LAYOUT_SCRIPT}
         onMessage={handleMessage}
       />
