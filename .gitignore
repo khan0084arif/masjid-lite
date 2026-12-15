@@ -39,3 +39,12 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# Secrets & signing keystores (NEVER commit)
+/secrets/
+secrets/
+*.keystore
+*.jks
+*.p12
+*.pem
+credentials.json

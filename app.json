@@ -2,7 +2,7 @@
   "expo": {
     "name": "Masjid Manager",
     "slug": "masjid-manager",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -18,8 +18,8 @@
       "bundleIdentifier": "org.masjidmanager.app"
     },
     "android": {
-      "package": "org.masjidmanager.app",
-      "versionCode": 1,
+      "package": "com.masjidmanager.app",
+      "versionCode": 2,
       "backgroundColor": "#FFFFFF",
       "adaptiveIcon": {
         "backgroundColor": "#FFFFFF",
@@ -63,8 +63,15 @@
     ],
     "extra": {
       "eas": {
-        "projectId": "64f213c3-6e8f-4e17-9240-341af435e448"
+        "projectId": "fe635651-5d90-45ea-8ff0-3053506549fa"
       }
+    },
+    "owner": "khan0084",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/fe635651-5d90-45ea-8ff0-3053506549fa"
     }
   }
 }
