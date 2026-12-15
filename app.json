@@ -34,7 +34,10 @@
         "backgroundColor": "#FFFFFF",
         "barStyle": "dark-content"
       },
-      "permissions": ["INTERNET", "ACCESS_NETWORK_STATE"],
+      "permissions": [
+        "INTERNET",
+        "ACCESS_NETWORK_STATE"
+      ],
       "predictiveBackGestureEnabled": false
     },
     "web": {
@@ -53,7 +56,8 @@
             "image": "./assets/masjid-logo.jpeg"
           }
         }
-      ]
+      ],
+      "expo-sharing"
     ],
     "extra": {
       "eas": {

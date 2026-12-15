@@ -15,6 +15,7 @@ import { THEME } from "../constants/theme";
 import { APP_CONFIG } from "../config/appConfig";
 import { ProgressBar } from "../components/ProgressBar";
 import { OfflineView } from "../components/OfflineView";
+import { saveBase64FileToDevice } from "../utils/nativeDownloader";
 
 // React 19 JSX compatibility cast for third-party native components
 const SafeWebView = WebView as unknown as React.ComponentType<any>;
@@ -23,8 +24,115 @@ interface MainWebViewProps {
   onThemeChange?: (isDark: boolean) => void;
 }
 
+const INJECTED_PRELOAD_DOWNLOAD_BRIDGE_SCRIPT = `
+(function() {
+  window.__MM_NATIVE_DOWNLOAD__ = true;
+
+  if (window.__MM_BLOB_INTERCEPTOR__) return;
+  window.__MM_BLOB_INTERCEPTOR__ = true;
+
+  function postNativeDownload(filename, mimeType, base64) {
+    if (!window.ReactNativeWebView || !window.ReactNativeWebView.postMessage) {
+      return false;
+    }
+    var requestId = 'wv_' + Date.now() + '_' + Math.random().toString(36).slice(2, 9);
+    window.ReactNativeWebView.postMessage(JSON.stringify({
+      type: 'DOWNLOAD_FILE',
+      requestId: requestId,
+      filename: filename,
+      mimeType: mimeType,
+      base64: base64
+    }));
+    return true;
+  }
+
+  function inferMimeFromName(filename, fallback) {
+    var lower = (filename || '').toLowerCase();
+    if (lower.endsWith('.pdf')) return 'application/pdf';
+    if (lower.endsWith('.csv')) return 'text/csv';
+    if (lower.endsWith('.png')) return 'image/png';
+    if (lower.endsWith('.jpg') || lower.endsWith('.jpeg')) return 'image/jpeg';
+    if (lower.endsWith('.json')) return 'application/json';
+    return fallback || 'application/octet-stream';
+  }
+
+  function handleInterceptedAnchor(anchor) {
+    try {
+      if (!anchor || anchor.__mmBypassIntercept) return false;
+      var href = anchor.getAttribute('href') || anchor.href || '';
+      if (!href) return false;
+
+      var isBlob = href.indexOf('blob:') === 0;
+      var isData = href.indexOf('data:') === 0;
+      if (!isBlob && !isData) return false;
+
+      var hasDownloadAttr = anchor.hasAttribute('download') || Boolean(anchor.download);
+      var isPdfData = href.indexOf('data:application/pdf') === 0;
+      if (!hasDownloadAttr && !isPdfData) return false;
+
+      var filename = anchor.download || anchor.getAttribute('download') || (isPdfData ? 'document.pdf' : 'download');
+
+      if (isData && href.indexOf(';base64,') !== -1) {
+        var commaIdx = href.indexOf(',');
+        var header = href.slice(5, commaIdx);
+        var semiIdx = header.indexOf(';');
+        var mimeType = semiIdx !== -1 ? header.slice(0, semiIdx) : inferMimeFromName(filename);
+        var base64 = href.slice(commaIdx + 1);
+        return postNativeDownload(filename, mimeType, base64);
+      }
+
+      fetch(href)
+        .then(function(res) { return res.blob(); })
+        .then(function(blob) {
+          var reader = new FileReader();
+          reader.onloadend = function() {
+            var resStr = typeof reader.result === 'string' ? reader.result : '';
+            var b64 = resStr.indexOf(',') !== -1 ? resStr.split(',').pop() : resStr;
+            if (b64) {
+              var mime = blob.type || inferMimeFromName(filename);
+              postNativeDownload(filename, mime, b64);
+            }
+          };
+          reader.readAsDataURL(blob);
+        })
+        .catch(function() {});
+
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  var origAnchorClick = HTMLAnchorElement.prototype.click;
+  HTMLAnchorElement.prototype.click = function() {
+    if (handleInterceptedAnchor(this)) {
+      return;
+    }
+    return origAnchorClick.apply(this, arguments);
+  };
+
+  var origDispatchEvent = EventTarget.prototype.dispatchEvent;
+  EventTarget.prototype.dispatchEvent = function(event) {
+    if (
+      typeof HTMLAnchorElement !== 'undefined' &&
+      this instanceof HTMLAnchorElement &&
+      event &&
+      event.type === 'click'
+    ) {
+      if (handleInterceptedAnchor(this)) {
+        return false;
+      }
+    }
+    return origDispatchEvent.apply(this, arguments);
+  };
+})();
+true;
+`;
+
 const INJECTED_THEME_AND_LAYOUT_SCRIPT = `
 (function() {
+  window.__MM_NATIVE_DOWNLOAD__ = true;
+
   function checkAndNotifyTheme() {
     var isDark = document.documentElement.classList.contains('dark') ||
                  document.body.classList.contains('dark') ||
@@ -155,7 +263,7 @@ export const MainWebView: React.FC<MainWebViewProps> = ({ onThemeChange }) => {
     setIsLoading(navState.loading);
   };
 
-  // 5. Handle messages from webview (e.g. theme sync)
+  // 5. Handle messages from webview (e.g. theme sync, native file downloads)
   const handleMessage = (event: any) => {
     try {
       const payload = JSON.parse(event.nativeEvent?.data);
@@ -164,6 +272,21 @@ export const MainWebView: React.FC<MainWebViewProps> = ({ onThemeChange }) => {
         typeof payload.isDark === "boolean"
       ) {
         onThemeChange?.(payload.isDark);
+        return;
+      }
+
+      if (payload?.type === "DOWNLOAD_FILE") {
+        void saveBase64FileToDevice(payload).then((result) => {
+          const resultJson = JSON.stringify(result);
+          webViewRef.current?.injectJavaScript(`
+            (function() {
+              try {
+                window.dispatchEvent(new CustomEvent('mm-native-download-result', { detail: ${resultJson} }));
+              } catch (e) {}
+            })();
+            true;
+          `);
+        });
       }
     } catch {
       // Ignore non-JSON messages
@@ -236,6 +359,7 @@ export const MainWebView: React.FC<MainWebViewProps> = ({ onThemeChange }) => {
         }}
         onShouldStartLoadWithRequest={handleShouldStartLoad}
         setSupportMultipleWindows={false}
+        injectedJavaScriptBeforeContentLoaded={INJECTED_PRELOAD_DOWNLOAD_BRIDGE_SCRIPT}
         injectedJavaScript={INJECTED_THEME_AND_LAYOUT_SCRIPT}
         onMessage={handleMessage}
       />
