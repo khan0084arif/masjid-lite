@@ -1,4 +1,9 @@
-import { Platform, ToastAndroid } from "react-native";
+import {
+  NativeModules,
+  PermissionsAndroid,
+  Platform,
+  ToastAndroid,
+} from "react-native";
 import * as FileSystem from "expo-file-system/legacy";
 import * as Sharing from "expo-sharing";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -41,8 +46,19 @@ function inferMimeType(filename: string, providedMime?: string): string {
   if (lower.endsWith(".csv")) return "text/csv";
   if (lower.endsWith(".png")) return "image/png";
   if (lower.endsWith(".jpg") || lower.endsWith(".jpeg")) return "image/jpeg";
+  if (lower.endsWith(".webp")) return "image/webp";
+  if (lower.endsWith(".gif")) return "image/gif";
   if (lower.endsWith(".json")) return "application/json";
   if (lower.endsWith(".txt")) return "text/plain";
+  if (lower.endsWith(".doc")) return "application/msword";
+  if (lower.endsWith(".docx")) {
+    return "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+  }
+  if (lower.endsWith(".xls")) return "application/vnd.ms-excel";
+  if (lower.endsWith(".xlsx")) {
+    return "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+  }
+  if (lower.endsWith(".zip")) return "application/zip";
   return cleanProvided || "application/octet-stream";
 }
 
@@ -140,8 +156,74 @@ async function saveOnAndroidWithSaf(
   }
 }
 
+async function requestAndroidNotificationPermissionIfNeeded(): Promise<void> {
+  if (Platform.OS !== "android" || Number(Platform.Version) < 33) return;
+  try {
+    const permission = PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS;
+    if (!permission) return;
+    const alreadyGranted = await PermissionsAndroid.check(permission);
+    if (!alreadyGranted) {
+      await PermissionsAndroid.request(permission);
+    }
+  } catch {
+    // Notifications are optional; never block saving the file
+  }
+}
+
+async function ensureLegacyStoragePermission(): Promise<boolean> {
+  if (Platform.OS !== "android" || Number(Platform.Version) > 28) return true;
+  try {
+    const permission = PermissionsAndroid.PERMISSIONS.WRITE_EXTERNAL_STORAGE;
+    if (!permission) return false;
+    const alreadyGranted = await PermissionsAndroid.check(permission);
+    if (alreadyGranted) return true;
+    const status = await PermissionsAndroid.request(permission);
+    return status === PermissionsAndroid.RESULTS.GRANTED;
+  } catch {
+    return false;
+  }
+}
+
+async function trySaveDirectlyOnAndroid(
+  safeFilename: string,
+  mimeType: string,
+  cleanBase64: string,
+): Promise<{ filename: string } | null> {
+  const directDownload = NativeModules.DirectDownload as
+    | {
+        saveToDownloads: (
+          filename: string,
+          mimeType: string,
+          base64Data: string,
+        ) => Promise<{ uri: string; filename?: string; savedTo?: string }>;
+      }
+    | undefined;
+
+  if (!directDownload?.saveToDownloads) {
+    return null;
+  }
+
+  await requestAndroidNotificationPermissionIfNeeded();
+
+  if (Number(Platform.Version) <= 28) {
+    const granted = await ensureLegacyStoragePermission();
+    if (!granted) {
+      return null;
+    }
+  }
+
+  const res = await directDownload.saveToDownloads(
+    safeFilename,
+    mimeType,
+    cleanBase64,
+  );
+  const finalFilename = res?.filename || safeFilename;
+  ToastAndroid.show(`Saved to Downloads: ${finalFilename}`, ToastAndroid.LONG);
+  return { filename: finalFilename };
+}
+
 /**
- * Saves a base64-encoded file received from the WebView into device Downloads (Android SAF)
+ * Saves a base64-encoded file received from the WebView into device Downloads (Android MediaStore / SAF)
  * or opens the native Share / Save to Files sheet (iOS & Android fallback).
  */
 export async function saveBase64FileToDevice(
@@ -164,6 +246,24 @@ export async function saveBase64FileToDevice(
     const mimeType = inferMimeType(safeFilename, payload?.mimeType);
 
     if (Platform.OS === "android") {
+      try {
+        const directResult = await trySaveDirectlyOnAndroid(
+          safeFilename,
+          mimeType,
+          cleanBase64,
+        );
+        if (directResult) {
+          return {
+            requestId,
+            ok: true,
+            savedTo: "downloads",
+            filename: directResult.filename,
+          };
+        }
+      } catch {
+        // Fall through to SAF / Share fallback
+      }
+
       const savedTo = await saveOnAndroidWithSaf(
         safeFilename,
         mimeType,
