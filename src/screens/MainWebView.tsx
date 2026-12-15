@@ -142,8 +142,19 @@ const INJECTED_THEME_AND_LAYOUT_SCRIPT = `
     }
   }
 
+  function ensureBottomNavSpacing() {
+    try {
+      if (document.getElementById('mm-rn-bottom-spacing')) return;
+      var style = document.createElement('style');
+      style.id = 'mm-rn-bottom-spacing';
+      style.textContent = '@media (max-width: 767px) { .app-shell > main > div { padding-bottom: calc(112px + env(safe-area-inset-bottom, 0px)) !important; } }';
+      (document.head || document.documentElement).appendChild(style);
+    } catch (e) {}
+  }
+
   // Initial check
   checkAndNotifyTheme();
+  ensureBottomNavSpacing();
 
   // Observe theme class changes on <html> and <body>
   try {

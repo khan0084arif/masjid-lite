@@ -42,7 +42,7 @@ function AppContent() {
       <View style={{ height: insets.top, backgroundColor: topBarBg }} />
 
       {/* Main WebView Content Area */}
-      <View style={styles.webContainer}>
+      <View style={[styles.webContainer, { backgroundColor: topBarBg }]}>
         <MainWebView onThemeChange={setWebThemeDark} />
       </View>
     </View>
