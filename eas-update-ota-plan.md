@@ -6,7 +6,7 @@
 
 ## Current Project Snapshot
 
-- **Package / Bundle ID:** `com.masjidmanager.app` (Android) / `org.masjidmanager.app` (iOS)
+- **Package / Bundle ID:** `org.masjidmanager.app`
 - **Current App Version:** `1.0.0` (`android.versionCode: 1`)
 - **Current Expo Account:** `erik0084` (temporary/mock account)
 - **Current EAS Project ID:** `64f213c3-6e8f-4e17-9240-341af435e448`

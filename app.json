@@ -18,7 +18,7 @@
       "bundleIdentifier": "org.masjidmanager.app"
     },
     "android": {
-      "package": "com.masjidmanager.app",
+      "package": "org.masjidmanager.app",
       "versionCode": 2,
       "backgroundColor": "#FFFFFF",
       "adaptiveIcon": {
